@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<!-- No server and no requests: everything comes from the link's #part, and the
+     answer leaves only as a message the visitor sends. The policy enforces it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Consultation sign-up</title>
+<style>
+:root{color-scheme:light dark;--bg:#eff3f4;--card:#fff;--ink:#10201f;--soft:#49595b;--line:#6f7f81;--main:#00575c;--on:#fff;--tint:#d3e8e8;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1516;--card:#1a2223;--ink:#e3eaea;--soft:#b2c1c2;--line:#869698;--main:#7fd0d5;--on:#00363a;--tint:#1f4447;--bad:#ffb4ab}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:28px;line-height:1.2;margin:20px 0 4px}
+h2{font-size:19px;margin:28px 0 10px}
+p{margin:0 0 12px}.soft{color:var(--soft)}.small{font-size:15px}
+fieldset{border:0;padding:0;margin:0}legend{padding:0}
+label.f{display:block;margin:14px 0 0;font-weight:600;font-size:15px}
+input[type=text],input[type=tel],input[type=email],textarea{width:100%;margin-top:6px;padding:13px 14px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px}
+textarea{min-height:96px}
+[aria-invalid=true]{border-color:var(--bad)!important;border-width:2px!important}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chip span{display:block;min-height:46px;padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.chip input:checked+span{background:var(--main);color:var(--on);border-color:var(--main);font-weight:600}
+.chip input:focus-visible+span,button:focus-visible,a:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.agree{display:flex;gap:12px;align-items:flex-start;margin-top:24px}
+.agree input{width:24px;height:24px;flex:none;accent-color:var(--main)}
+.btn{display:block;width:100%;min-height:52px;margin-top:12px;padding:14px;border-radius:16px;border:1px solid var(--main);background:none;color:var(--main);font:inherit;font-weight:600;text-align:center;text-decoration:none;cursor:pointer}
+.btn.main{background:var(--main);color:var(--on)}
+.bad{color:var(--bad);font-weight:600;margin-top:12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px;background:var(--card);border-radius:16px;padding:16px;margin:0}
+#lang{justify-content:flex-end}#lang .chip span{min-height:40px;padding:7px 12px;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<div class="row" id="lang" role="group" aria-label="Language"></div>
+<section id="empty" hidden><h1 data-t="title"></h1><p data-t="expired"></p></section>
+<section id="form" hidden>
+  <h1 data-t="title"></h1>
+  <p class="soft" id="who"></p>
+  <fieldset><legend><h2 data-t="role"></h2></legend><div class="row" id="roles"></div></fieldset>
+  <label class="f"><span data-t="name"></span><input type="text" id="name" maxlength="100" autocomplete="name"></label>
+  <label class="f" id="kidRow"><span data-t="kid"></span><input type="text" id="kid" maxlength="100" autocomplete="off"></label>
+  <label class="f"><span data-t="phone"></span><input type="tel" id="phone" maxlength="40" autocomplete="tel"></label>
+  <label class="f"><span data-t="email"></span><input type="email" id="email" maxlength="100" autocomplete="email"></label>
+  <fieldset><legend><h2 data-t="day"></h2></legend><div class="row" id="days"></div></fieldset>
+  <fieldset><legend><h2 data-t="time"></h2></legend><div class="row" id="times"></div></fieldset>
+  <p class="soft small" id="zone" style="margin-top:10px"></p>
+  <fieldset><legend><h2 data-t="format"></h2></legend><div class="row" id="formats"></div></fieldset>
+  <label class="f"><span data-t="topic"></span><textarea id="topic" maxlength="500"></textarea></label>
+  <label class="agree"><input type="checkbox" id="agree"><span><span data-t="agree"></span><br><span class="soft small" data-t="under18"></span></span></label>
+  <p class="bad" id="error" role="alert" hidden></p>
+  <button class="btn main" id="next" data-t="next"></button>
+</section>
+<section id="send" hidden>
+  <h1 data-t="sendTitle" id="sendTitle" tabindex="-1"></h1>
+  <p data-t="sendHelp"></p>
+  <pre id="message"></pre>
+  <a class="btn main" id="wa" rel="noreferrer" data-t="wa"></a>
+  <a class="btn" id="mail" data-t="mail"></a>
+  <button class="btn" id="share" data-t="share"></button>
+  <button class="btn" id="copy" data-t="copy"></button>
+  <button class="btn" id="back" data-t="back"></button>
+</section>
+<p class="soft small" style="margin-top:32px" data-t="privacy"></p>
+</main>
+<script>
+"use strict";
+const T={
+en:{title:"Book a consultation",expired:"This link has no free times left or is incomplete. Ask your counselor for a new one.",role:"Who is signing up?",student:"Student",parent:"Parent",name:"Your name",kid:"Student's name",phone:"Phone (WhatsApp)",email:"Email (optional)",day:"Day",time:"Time",zone:"Times are shown for your device's time zone",format:"How to meet",inPerson:"In person",online:"Online",topic:"What would you like to discuss? (optional)",agree:"I agree that the counselor keeps these details to arrange the meeting.",under18:"If you are under 18, ask a parent to sign up or to agree.",next:"Continue",sendTitle:"Last step: send it",sendHelp:"Your request reaches the counselor only when you send this message. Please keep the last line. The counselor will confirm the time.",wa:"Send in WhatsApp",mail:"Send by email",share:"Send in another app",copy:"Copy the message",copied:"Copied",back:"Change something",privacy:"This page does not store or upload what you type.",e_name:"Enter your name.",e_kid:"Enter the student's name.",e_phone:"Enter a phone number with the area code.",e_email:"Check the email address.",e_time:"Choose a day and time.",e_agree:"Tick the box to agree.",hello:"Hello! I'd like to book a consultation.",mins:"min",code:"For the counselor's app:"},
+ru:{title:"Запись на консультацию",expired:"В этой ссылке не осталось свободного времени, или она неполная. Попросите у консультанта новую.",role:"Кто записывается?",student:"Ученик",parent:"Родитель",name:"Ваше имя",kid:"Имя ученика",phone:"Телефон (WhatsApp)",email:"E-mail (необязательно)",day:"День",time:"Время",zone:"Время указано по часовому поясу вашего устройства",format:"Как встретимся",inPerson:"Лично",online:"Онлайн",topic:"Что хотите обсудить? (необязательно)",agree:"Я согласен(на), чтобы консультант сохранил эти данные для организации встречи.",under18:"Если вам нет 18 лет, попросите родителя записать вас или дать согласие.",next:"Продолжить",sendTitle:"Последний шаг: отправьте",sendHelp:"Консультант получит заявку, только когда вы отправите это сообщение. Не удаляйте последнюю строку. Консультант подтвердит время.",wa:"Отправить в WhatsApp",mail:"Отправить по e-mail",share:"Отправить через другое приложение",copy:"Скопировать сообщение",copied:"Скопировано",back:"Изменить данные",privacy:"Эта страница не сохраняет и не загружает то, что вы вводите.",e_name:"Введите ваше имя.",e_kid:"Введите имя ученика.",e_phone:"Введите номер телефона с кодом.",e_email:"Проверьте e-mail.",e_time:"Выберите день и время.",e_agree:"Отметьте согласие.",hello:"Здравствуйте! Хочу записаться на консультацию.",mins:"мин",code:"Для приложения консультанта:"},
+kk:{title:"Кеңеске жазылу",expired:"Бұл сілтемеде бос уақыт қалмаған немесе ол толық емес. Кеңесшіден жаңасын сұраңыз.",role:"Кім жазылады?",student:"Оқушы",parent:"Ата-ана",name:"Атыңыз",kid:"Оқушының аты",phone:"Телефон (WhatsApp)",email:"E-mail (міндетті емес)",day:"Күні",time:"Уақыты",zone:"Уақыт құрылғыңыздың уақыт белдеуі бойынша көрсетілген",format:"Қалай кездесеміз",inPerson:"Бетпе-бет",online:"Онлайн",topic:"Нені талқылағыңыз келеді? (міндетті емес)",agree:"Кездесуді ұйымдастыру үшін кеңесшінің осы деректерді сақтауына келісемін.",under18:"18 жасқа толмасаңыз, ата-анаңыздан жазуын немесе келісім беруін сұраңыз.",next:"Жалғастыру",sendTitle:"Соңғы қадам: жіберіңіз",sendHelp:"Кеңесші өтінімді осы хабарламаны жібергенде ғана алады. Соңғы жолды өшірмеңіз. Кеңесші уақытты растайды.",wa:"WhatsApp арқылы жіберу",mail:"E-mail арқылы жіберу",share:"Басқа қолданба арқылы жіберу",copy:"Хабарламаны көшіру",copied:"Көшірілді",back:"Деректерді өзгерту",privacy:"Бұл бет енгізген деректеріңізді сақтамайды және жүктемейді.",e_name:"Атыңызды енгізіңіз.",e_kid:"Оқушының атын енгізіңіз.",e_phone:"Телефон нөмірін кодымен енгізіңіз.",e_email:"E-mail мекенжайын тексеріңіз.",e_time:"Күн мен уақытты таңдаңыз.",e_agree:"Келісім белгісін қойыңыз.",hello:"Сәлеметсіз бе! Кеңеске жазылғым келеді.",mins:"мин",code:"Кеңесшінің қолданбасы үшін:"}};
+const $=id=>document.getElementById(id);
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));
+const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"");
+let link=null,lang="ru",slots=[],day="",time=0,ref="";
+const pick={role:"student",format:"inPerson"};
+function read(){
+  link=null;slots=[];
+  try{
+    const d=JSON.parse(b64d(decodeURIComponent(location.hash.slice(1))));
+    let at=0;
+    const all=String(d.s).split(".").slice(0,400).map(x=>at+=parseInt(x,36));
+    if(!all.every(Number.isSafeInteger)||!(d.d>=10&&d.d<=240))throw 0;
+    slots=all.filter(m=>m*60000>Date.now());
+    link={n:String(d.n||""),o:String(d.o||""),p:String(d.p||""),e:String(d.e||""),d:Math.round(d.d)};
+    if(T[d.l])lang=d.l;
+  }catch(_){}
+}
+const loc=()=>lang==="en"?"en-GB":"ru-RU";
+// Many phones have no Kazakh dates of their own.
+const kkDays=["жс","дс","сс","ср","бс","жм","сб"],kkMonths=["қаңтар","ақпан","наурыз","сәуір","мамыр","маусым","шілде","тамыз","қыркүйек","қазан","қараша","желтоқсан"];
+const dayKey=m=>{const d=new Date(m*60000);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()};
+const dayText=m=>lang==="kk"?(d=>kkDays[d.getDay()]+", "+d.getDate()+" "+kkMonths[d.getMonth()])(new Date(m*60000)):new Date(m*60000).toLocaleDateString(loc(),{weekday:"short",day:"numeric",month:"long"});
+const timeText=m=>new Date(m*60000).toLocaleTimeString(loc(),{hour:"2-digit",minute:"2-digit",hour12:false});
+function chips(box,group,items,value,on){
+  box.replaceChildren(...items.map(([v,text])=>{
+    const l=document.createElement("label"),i=document.createElement("input"),s=document.createElement("span");
+    l.className="chip";i.type="radio";i.name=group;i.checked=v===value;s.textContent=text;
+    i.onchange=()=>on(v);l.append(i,s);return l}));
+}
+function drawTimes(){chips($("times"),"time",slots.filter(m=>dayKey(m)===day).map(m=>[m,timeText(m)]),time,v=>{time=v})}
+function draw(){
+  const t=T[lang];
+  document.documentElement.lang=lang;document.title=t.title;
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);
+  chips($("lang"),"lang",[["kk","Қаз"],["ru","Рус"],["en","Eng"]],lang,v=>{lang=v;draw();if(!$("send").hidden)compose()});
+  const ok=link&&slots.length;
+  $("empty").hidden=!!ok;if(!ok){$("form").hidden=$("send").hidden=true;return}
+  if($("send").hidden)$("form").hidden=false;
+  $("who").textContent=[link.n,link.o].filter(Boolean).join(" · ");
+  $("zone").textContent=t.zone+" ("+Intl.DateTimeFormat().resolvedOptions().timeZone+").";
+  const role=()=>{$("kidRow").hidden=pick.role!=="parent"};role();
+  chips($("roles"),"role",[["student",t.student],["parent",t.parent]],pick.role,v=>{pick.role=v;role()});
+  chips($("formats"),"format",[["inPerson",t.inPerson],["online",t.online]],pick.format,v=>{pick.format=v});
+  const first=new Map();slots.forEach(m=>{if(!first.has(dayKey(m)))first.set(dayKey(m),m)});
+  if(!first.has(day))day=dayKey(slots[0]);
+  chips($("days"),"day",[...first].map(([k,m])=>[k,dayText(m)]),day,v=>{day=v;time=0;drawTimes()});
+  drawTimes();
+}
+const val=id=>$(id).value.trim();
+function check(){
+  const bad=(id,code)=>{const f=$(id);if(["name","kid","phone","email"].includes(id))f.setAttribute("aria-invalid","true");
+    $("error").textContent=T[lang][code];$("error").hidden=false;f.focus&&f.focus();return false};
+  ["name","kid","phone","email"].forEach(i=>$(i).removeAttribute("aria-invalid"));$("error").hidden=true;
+  if(!val("name"))return bad("name","e_name");
+  if(pick.role==="parent"&&!val("kid"))return bad("kid","e_kid");
+  if(val("phone").replace(/\D/g,"").length<10)return bad("phone","e_phone");
+  if(val("email")&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val("email")))return bad("email","e_email");
+  if(!time||time*60000<Date.now())return bad("times","e_time");
+  if(!$("agree").checked)return bad("agree","e_agree");
+  return true;
+}
+/// Numbers written as 8 7xx in Kazakhstan and Russia are +7 abroad.
+const digits=p=>{const d=p.replace(/\D/g,"");return d.length===11&&d[0]==="8"?"7"+d.slice(1):d};
+function compose(){
+  const t=T[lang],kid=pick.role==="parent"?val("kid"):"";
+  const code=b64e(JSON.stringify({i:ref,r:pick.role,n:val("name"),s:kid,p:val("phone"),e:val("email"),q:val("topic"),f:pick.format,l:lang,t:time,d:link.d}));
+  const text=[t.hello,"",dayText(time)+", "+timeText(time)+" ("+link.d+" "+t.mins+", "+t[pick.format]+")",
+    val("name")+" ("+t[pick.role]+")",kid&&t.kid+": "+kid,val("phone"),val("email"),val("topic")].filter((x,i)=>x||i===1).join("\n")+"\n\n"+t.code+"\nCK1."+code;
+  $("message").textContent=text;
+  $("wa").hidden=!link.p;$("mail").hidden=!link.e;$("share").hidden=!navigator.share;
+  $("wa").href="https://wa.me/"+digits(link.p)+"?text="+encodeURIComponent(text);
+  $("mail").href="mailto:"+encodeURIComponent(link.e)+"?subject="+encodeURIComponent(t.title)+"&body="+encodeURIComponent(text.replace(/\n/g,"\r\n"));
+  $("mail").classList.toggle("main",!link.p);
+}
+$("next").onclick=()=>{if(!check())return;
+  ref=[...crypto.getRandomValues(new Uint8Array(9))].map(x=>x.toString(16).padStart(2,"0")).join("");
+  compose();$("form").hidden=true;$("send").hidden=false;scrollTo(0,0);$("sendTitle").focus()};
+$("back").onclick=()=>{$("send").hidden=true;$("form").hidden=false;scrollTo(0,0)};
+$("share").onclick=()=>navigator.share({text:$("message").textContent}).catch(()=>{});
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("message").textContent);$("copy").textContent=T[lang].copied}catch(_){getSelection().selectAllChildren($("message"))}};
+addEventListener("hashchange",()=>{read();$("send").hidden=true;draw()});
+read();draw();
+</script>
+</body>
+</html>
